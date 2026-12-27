@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Для тебя — роза из слов</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030205;color:#fff;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+  body{background:radial-gradient(ellipse at 50% 43%,#190516 0%,#080309 42%,#020103 78%)}
+  canvas{position:absolute;inset:0;width:100%;height:100%}
+  .glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,transparent 20%,rgba(0,0,0,.45) 82%)}
+  .caption{position:absolute;top:7%;width:100%;text-align:center;letter-spacing:.34em;text-transform:uppercase;font-size:clamp(10px,2vw,13px);color:#eaa4c9;opacity:.78;text-shadow:0 0 15px #ff268c}
+  .sub{position:absolute;top:11%;width:100%;text-align:center;color:#8f657f;font-size:11px;letter-spacing:.12em}
+  .code{position:absolute;left:5%;right:5%;bottom:3%;height:18%;max-height:155px;border:1px solid #29232e;border-radius:16px;background:linear-gradient(145deg,rgba(20,19,25,.96),rgba(8,7,12,.94));box-shadow:0 0 40px #000,0 0 28px #d20b7020;overflow:hidden;color:#a6a0ad}
+  .bar{height:35px;border-bottom:1px solid #25212a;display:flex;align-items:center;padding:0 13px;gap:7px;color:#8b8492;font-size:11px}
+  .dot{width:9px;height:9px;border-radius:50%;background:#ff526b}.dot:nth-child(2){background:#ffc04d}.dot:nth-child(3){background:#44d17b}
+  .filename{margin-left:10px;letter-spacing:.04em}
+  pre{margin:10px 14px;font-size:clamp(9px,1.7vw,12px);line-height:1.55;white-space:pre-wrap;color:#a7a1b0}
+  .pink{color:#f06ba9}.blue{color:#8bc9e9}.gold{color:#e7bb72}
+  .hint{position:absolute;bottom:22%;width:100%;text-align:center;color:#98758f;font:10px system-ui;letter-spacing:.12em;opacity:.55}
+  @media(max-height:650px){.code{height:15%;bottom:2%}.caption{top:3%}.sub{top:7%}.hint{bottom:18%}}
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas><div class="glow"></div>
+<div class="caption">for you · always</div>
+<div class="sub">a little universe made of words</div>
+<div class="hint">THE ROSE IS BLOOMING</div>
+<div class="code">
+  <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="filename">bloom.py — main()</span></div>
+  <pre><span class="pink">def</span> <span class="blue">bloom</span>(for_you):
+    petals = <span class="gold">"люблю тебя "</span> * 240
+    light = make_it_glow(petals)
+    <span class="pink">return</span> rose.open(slowly=True)</pre>
+</div>
+<script>
+(() => {
+ const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');
+ let w,h,dpr,particles=[],start=performance.now();
+ const words=['люблю тебя','*','для тебя','люблю*','ты*','люблю тебя*'];
+ function resize(){
+  dpr=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;
+  canvas.width=w*dpr;canvas.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+  build();
+ }
+ function rosePoint(i,n){
+  const t=i/n*Math.PI*2;
+  const r=1+0.22*Math.cos(5*t);
+  return {x:Math.sin(t)*r,y:-Math.cos(t)*r};
+ }
+ function build(){
+  particles=[];
+  const cx=w/2, cy=h*.435, scale=Math.min(w*.31,h*.235);
+  const n=Math.floor(Math.min(1650,Math.max(500,w*h/650)));
+  for(let i=0;i<n;i++){
+   const p=rosePoint(i,n), jitter=(Math.random()-.5)*.11;
+   const radial=.36+Math.random()*.66;
+   let x=p.x*radial+jitter, y=p.y*radial+jitter;
+   // A small dark opening in the centre gives the petals depth.
+   particles.push({x:cx+x*scale,y:cy+y*scale,ox:cx+x*scale,oy:cy+y*scale,
+    phase:Math.random()*Math.PI*2,size:8+Math.random()*3.5,
+    word:words[Math.floor(Math.random()*words.length)],
+    hue:Math.random(),drift:Math.random()*Math.PI*2});
+  }
+ }
+ function frame(now){
+  const t=(now-start)/1000, bloom=Math.min(1,Math.max(0,(t-0.6)/4));
+  ctx.clearRect(0,0,w,h);
+  const pulse=1+Math.sin(t*1.1)*.012;
+  const cx=w/2,cy=h*.435;
+  for(const p of particles){
+   const appear=Math.min(1,Math.max(0,(t-(p.phase*.9))/2.1));
+   const swirl=(1-appear)*2.5;
+   const dx=Math.cos(t*.75+p.drift)*swirl*18;
+   const dy=Math.sin(t*.75+p.drift)*swirl*18;
+   const x=cx+(p.ox-cx)*pulse+dx, y=cy+(p.oy-cy)*pulse+dy;
+   const alpha=.42+.5*(.5+.5*Math.sin(t*2+p.phase));
+   ctx.font=`${p.size}px ui-monospace, monospace`;
+   ctx.textAlign='center';ctx.textBaseline='middle';
+   ctx.shadowBlur=10;ctx.shadowColor=p.hue>.78?'#fff0fa':'#ff168c';
+   ctx.fillStyle=p.hue>.78?`rgba(255,235,248,${alpha})`:`rgba(${210+Math.floor(p.hue*45)},${35+Math.floor(p.hue*40)},${115+Math.floor(p.hue*65)},${alpha})`;
+   ctx.fillText(p.word,x,y);
+  }
+  ctx.shadowBlur=0;
+  // Fine drifting sparks around the flower.
+  for(let i=0;i<55;i++){
+   const a=i*2.399+t*.12, r=90+(i%11)*18+Math.sin(t+i)*8;
+   const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r*.72;
+   ctx.fillStyle=`rgba(255,125,190,${.12+.18*(.5+.5*Math.sin(t*2+i))})`;
+   ctx.fillRect(x,y,1.5,1.5);
+  }
+  requestAnimationFrame(frame);
+ }
+ addEventListener('resize',resize);resize();requestAnimationFrame(frame);
+})();
+</script>
+</body></html>
